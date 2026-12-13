@@ -796,6 +796,7 @@ sudo nixos-rebuild switch
 | [docs/doubao-cli/README.md](docs/doubao-cli/README.md) | 豆包 CLI：安装、nix-ld 依赖、service_unavailable 排查、SSH、二维码登录、日常用法 |
 | [docs/ime.md](docs/ime.md) | 中文输入法：fcitx5 + rime-ice 安装、KWin Wayland 前端、输入法组与坑 |
 | [docs/wsl2.md](docs/wsl2.md) | WSL2 上跑 NixOS：启用虚拟化、导入 nixos.wsl、三种启动方式（命令 / 快捷方式 / Terminal profile）、PATH 坑 |
+| [docs/ble-fan.md](docs/ble-fan.md) | 美菱循环扇 BLE 协议逆向：GATT 结构、帧格式、CRC 与异或加密、功能 ID 全表、Windows 连接坑 |
 
 ---
 
@@ -817,6 +818,7 @@ sudo nixos-rebuild switch
 │   ├── yazi.md                   终端文件管理器：nix profile 安装、预览依赖清单、链路验证、坑
 │   ├── scheduled-tasks.md        定时任务：systemd timer 与 Windows 计划任务两种做法
 │   ├── gpu.md                    WSL2 GPU 加速：CUDA/Vulkan 可用，OpenGL 实测更慢
+│   ├── ble-fan.md                美菱循环扇 BLE 协议逆向：帧格式、加密、功能 ID、Windows 连接坑
 │   └── doubao-cli/
 │       └── README.md             豆包 CLI 安装 / 依赖 / 登录 / 日常用法
 └── scripts/
