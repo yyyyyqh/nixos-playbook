@@ -833,6 +833,10 @@ sudo nixos-rebuild switch
     │   └── check-missing-libs.sh 扫目录下所有 ELF，列出 nix-ld 环境下还缺哪些库
     └── doubao/
         └── qrloop.sh             登录二维码自动续期循环
+    └── fan/
+        ├── fan_app.py            美菱循环扇 Windows 控制界面（tkinter + bleak）
+        ├── crc_table.txt         协议用的 256 项 CRC16 表
+        └── 启动风扇控制.cmd       双击启动，不留黑窗口
 ```
 
 > 文中密码、账号 ID 已做占位化处理，自行替换成实际值。

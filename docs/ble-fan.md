@@ -192,3 +192,29 @@ async def main(table):
 <https://document.chipintelli.com/软件.../CI23LC系列小程序交互协议与功能说明/>
 
 顺手确认了另一个发现：厂商给的协议是**通用**的，空调、灯控、茶吧机、取暖桌、取暖器、水暖毯、窗帘、加湿器、足浴盆全都在同一套帧格式下，区别只是设备类型字节和功能 ID。以后家里别的启英泰伦设备可以直接复用这套代码。
+
+---
+
+## 八、配套控制程序
+
+仓库里 `scripts/fan/` 放了一套 Windows 桌面端实现，双击 `启动风扇控制.cmd` 就能用：
+
+| 文件 | 说明 |
+| --- | --- |
+| `fan_app.py` | tkinter 界面 + bleak 通信，asyncio 跑在子线程，UI 线程只做渲染 |
+| `crc_table.txt` | 256 项 CRC16 表，程序按脚本所在目录加载，整个文件夹可以随便挪 |
+| `启动风扇控制.cmd` | 用 pythonw 启动，不留黑窗口 |
+
+界面有电源开关、风速 1~32 档滑杆、四种模式（智能/宝宝/正常/暴风）、定时关机 1~12 小时，底部状态文字会显示连接情况。状态每 3 秒自动轮询一次，操作后立刻回读，所以界面上显示的永远是设备自己回报的值，不是前端猜的。
+
+调试时发现一个细节：风速那一栏读的是**当前实际转速**，切档瞬间设备会有一两秒的渐变，如果直接拿它回填滑杆会造成抖动，所以滑杆只在 1~32 范围内才跟随，越界就保持用户拖到的值。
+
+依赖只有一个：
+
+```powershell
+& "C:\Users\YING2\AppData\Local\Programs\Python\Python311\python.exe" -m pip install bleak
+```
+
+机器上原来的 Python 3.11 自带 Tk 8.6，直接可用。豆包沙箱里那套 Python 虽然能 import tkinter，但缺 Tcl 运行时，一开窗口就报 `Can't find a usable init.tcl`，注意别踩。
+
+想做手机端的话，协议部分原样复用，把 `FanLink` 那几十行搬到 Android 的 `BluetoothGatt` 回调里即可；GATT 路径、CRC、异或加密、功能 ID 都不用改。
