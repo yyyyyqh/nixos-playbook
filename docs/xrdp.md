@@ -432,3 +432,24 @@ grep -n -A6 "^\[Xorg\]" /etc/xrdp/xrdp.ini
 ### 注意
 
 密码是**明文**写在 `/etc/xrdp/xrdp.ini` 里的，而 `/etc` 下的文件是 world-readable，同机其他用户 `cat` 就能看到。这台是单人 WSL、只监听本机，可以接受；如果是多人服务器或者暴露在外网，别用这招。
+
+### 连上蓝屏然后闪退（孤儿会话 + 残留锁）
+
+改完配置、重启过 `xrdp-sesman` 之后，出现过一次"mstsc 点确定后蓝屏、等一会儿直接闪退"。
+
+原因：重启 sesman 时旧的 `Xorg :10` 和 `xfce4-session` 还活着，sesman 已经不认得它们了（成了孤儿进程），`/tmp/.X10-lock` 也没释放。新连接要开 `:10` 被占住，客户端刚连上就被踢。
+
+三步修：
+
+```bash
+pgrep -a Xorg
+pgrep -a xfce4-session
+sudo kill -9 <上面的 pid>
+sudo rm -f /tmp/.X10-lock /tmp/.X11-lock /tmp/.X12-lock
+sudo systemctl restart xrdp-sesman
+sudo systemctl restart xrdp
+```
+
+修完实测直接连进桌面，连登录页都没出现。
+
+**坑**：别图省事写 `pkill -9 -f "xfce4-"`，执行这条命令的 shell 命令行里本身就带这个字符串，会把自己一起杀掉，返回码 9，后面的清理和重启全不执行。要么 `kill -9 <pid>` 精确杀，要么 `pkill -9 -x 进程名`（按进程名精确匹配）。
