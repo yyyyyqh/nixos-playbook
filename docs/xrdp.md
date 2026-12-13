@@ -373,3 +373,62 @@ sudo systemctl restart xrdp
 - 只 `restart xrdp` 不动 `xrdp-sesman`，旧 sesman 会继续用旧启动脚本，新会话照样是脏的。
 - 清会话要连 Xorg 一起杀（`sudo kill -9 <Xorg :10 的 pid>`），否则显示号被占着，下一个会话跳到 `:11`、`:12`，所有写死 `DISPLAY=:10` 的手工命令全报 `cannot open display`。
 - 旧会话残留的孤儿进程（`ppid=1`）会一直挂着 RAIL 窗口，用 `sudo kill -9 <pid>` 清掉。
+
+---
+
+## 十、登录页免输账号密码（预填凭据）
+
+### 现象
+
+每次 mstsc 连上，xrdp 都弹一个 `Login to nixos` 窗口，要求填 Username 和 Password，只有自己一台机器、一个用户，很烦。
+
+### 做法：登录页里把账号密码预填好
+
+xrdp 的登录页字段由 `/etc/xrdp/xrdp.ini` 里 `[Xorg]` 段的 `username=` / `password=` 决定，默认都是 `ask`。NixOS 的 `services.xrdp` 模块没暴露单独选项，但留了 `extraConfDirCommands`，可以在生成配置目录之后插一条 sed：
+
+```nix
+  services.xrdp = {
+    enable = true;
+    port = 3390;
+    defaultWindowManager = "...";
+    openFirewall = false;
+    # RDP 登录页预填账号密码，连上直接回车就进桌面
+    extraConfDirCommands = ''
+      sed -i 's/^username=ask/username=nixos/' $out/xrdp.ini
+      sed -i 's/^password=ask/password=root/' $out/xrdp.ini
+    '';
+  };
+```
+
+```bash
+sudo nixos-rebuild switch
+sudo systemctl restart xrdp-sesman
+sudo systemctl restart xrdp
+```
+
+验证：
+
+```bash
+grep -n -A6 "^\[Xorg\]" /etc/xrdp/xrdp.ini
+# username=nixos
+# password=root
+```
+
+### 效果
+
+重新连 mstsc，登录页只剩一个 `Session: Xorg` 下拉框和 OK / Cancel 两个按钮，**Username、Password 输入框直接消失了**，点 OK 就进桌面。实测点了 OK 之后 xfce4-session 和新的 Xorg 正常起来（`pgrep -a xfce4-session`、`ls /tmp/.X*-lock` 都能对上）。
+
+想少点一下鼠标，就在登录页按 Tab 把焦点挪到 OK 再回车；注意焦点默认在 Session 下拉框上，直接按回车会把下拉框展开，不是提交。
+
+### 想彻底零点击（试过，没成，已回滚）
+
+两条路都试了：
+
+1. **`autorun=Xorg`**：`[Globals]` 里有这个键，注释写着"客户端发送了用户名密码时自动登录"。但新版 mstsc 用的 `msrdc` 客户端默认不把凭据塞进 RDP 层，所以登录页照旧弹出来，没起作用。
+2. **`cmdkey` 预存凭据 + `autorun`**：`cmdkey /generic:TERMSRV/172.27.213.36:3390 /user:nixos /pass:root` 之后重连，sesman 日志里能看到 PAM 认证通过，但客户端窗口起不来、桌面不显示，行为不稳定。
+
+结论：`autorun` 这行已从配置里删掉，`cmdkey` 存的两个凭据也删了，只保留 username/password 预填。**省事目标是"不用打字"，不是"不用点击"，点到 OK 就够。**
+
+### 注意
+
+密码是**明文**写在 `/etc/xrdp/xrdp.ini` 里的，而 `/etc` 下的文件是 world-readable，同机其他用户 `cat` 就能看到。这台是单人 WSL、只监听本机，可以接受；如果是多人服务器或者暴露在外网，别用这招。
