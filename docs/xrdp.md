@@ -453,3 +453,53 @@ sudo systemctl restart xrdp
 修完实测直接连进桌面，连登录页都没出现。
 
 **坑**：别图省事写 `pkill -9 -f "xfce4-"`，执行这条命令的 shell 命令行里本身就带这个字符串，会把自己一起杀掉，返回码 9，后面的清理和重启全不执行。要么 `kill -9 <pid>` 精确杀，要么 `pkill -9 -x 进程名`（按进程名精确匹配）。
+
+---
+
+## 十一、Windows 桌面上的 .rdp 快捷方式
+
+桌面上那个 `NixOS-XFCE.rdp` 双击就能连，它本身不是程序，**就是个纯文本文件**，内容是一串 ini 风格的键值对。
+
+### 当前内容
+
+```ini
+full address:s:localhost:3390
+username:s:nixos
+authentication level:i:0
+enablecredsspsupport:i:1
+screen mode id:i:2
+desktopwidth:i:1600
+desktopheight:i:900
+session bpp:i:32
+compression:i:1
+redirectclipboard:i:1
+smart sizing:i:1
+```
+
+### 两种创建方式
+
+**手写**：记事本里新建，粘贴上面内容，另存为时文件名带 `.rdp`（保存类型选"所有文件"，编码 UTF-8），放桌面即可。
+
+**图形界面导出**：`mstsc` 打开 → 点"显示选项"→ 填地址 `localhost:3390`、用户名 `nixos` → 点"另存为"，导出成 .rdp。
+
+### 每行的意思
+
+| 键 | 值 | 说明 |
+| --- | --- | --- |
+| `full address` | `localhost:3390` | 连接地址。**必须用 `localhost` 不能用 `127.0.0.1`**，wslrelay 只绑了 `::1`，走 IPv4 回环连不上 |
+| `username` | `nixos` | 预填用户名，配合第十节的 xrdp.ini 预填密码，登录页直接点 OK |
+| `authentication level` | `0` | 不校验服务器证书（xrdp 是自签名证书），本地用无所谓 |
+| `enablecredsspsupport` | `1` | 启用 CredSSP/NLA 协商 |
+| `screen mode id` | `2` | 窗口模式；改 `1` 是全屏 |
+| `desktopwidth` / `desktopheight` | `1600` / `900` | 远端分辨率，想改就改这两行 |
+| `session bpp` | `32` | 32 位色 |
+| `compression` | `1` | 开压缩 |
+| `redirectclipboard` | `1` | Windows ↔ 远端剪贴板互通 |
+| `smart sizing` | `1` | 拖动窗口大小时画面跟着缩放，不是黑边 |
+
+### 坑
+
+1. **地址别改成 IP**：写成 `172.27.213.36:3390` 也能连，但 WSL 每次重启 IP 会变，用 `localhost` + wslrelay 转发才稳定。前提是 WSL 在跑、xrdp 在听 3390。
+2. **分辨率改完要重连**才生效，改的是远端虚拟桌面尺寸，不是窗口大小。
+3. **文件编码**：用记事本存成 UTF-8 没问题，别存成 UTF-16，mstsc 会读不进去。
+4. 想加"记住凭据"，可以在图形界面里勾选后另存，.rdp 里会多一行 `password 51:b:<加密串>`，那串密码绑定当前 Windows 账户，换机器就失效。
